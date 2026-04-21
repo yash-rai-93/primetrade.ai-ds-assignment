@@ -5,3 +5,5 @@ streamlit
 jupyter
 matplotlib
 seaborn
+plotly
+xgboost
