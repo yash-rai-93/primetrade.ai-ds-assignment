@@ -1,177 +1,411 @@
 import streamlit as st
 import pandas as pd
-import base64
-import os
+import numpy as np
+import plotly.express as px
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+import base64, os
 import streamlit.components.v1 as components
 
-# --- Configuration & Setup ---
 st.set_page_config(
-    page_title="Primetrade.ai | Institutional Terminal",
-    page_icon="📈",
+    page_title="Primetrade.ai | Alpha Terminal",
+    page_icon="₿",
     layout="wide",
-    initial_sidebar_state="collapsed"
+    initial_sidebar_state="expanded"
 )
 
-# --- Aesthetic Injection ---
-def get_base64_of_bin_file(bin_file):
-    with open(bin_file, 'rb') as f:
-        data = f.read()
-    return base64.b64encode(data).decode()
-
-# The generated AI background
-bg_path = r"C:\Users\raiy2\.gemini\antigravity\brain\2ce4f38d-d3f8-4630-9a49-afa8e1c7c5f4\trading_background_1776807045432.png"
-
+# ── BACKGROUND + CSS ────────────────────────────────────────────────────────
+BG = r"C:\Users\raiy2\.gemini\antigravity\brain\2ce4f38d-d3f8-4630-9a49-afa8e1c7c5f4\trading_background_1776807045432.png"
 try:
-    bin_str = get_base64_of_bin_file(bg_path)
-    page_bg_img = f'''
-    <style>
-    .stApp {{
-        background-image: url("data:image/png;base64,{bin_str}");
-        background-size: cover;
-        background-attachment: fixed;
-    }}
-    </style>
-    '''
-    st.markdown(page_bg_img, unsafe_allow_html=True)
-except Exception as e:
-    pass # Fallback to standard dark mode
+    b64 = base64.b64encode(open(BG, "rb").read()).decode()
+    bg_css = f'background-image: url("data:image/png;base64,{b64}"); background-size: cover; background-attachment: fixed;'
+except:
+    bg_css = "background: linear-gradient(135deg, #020918 0%, #050e2d 60%, #0a1a3a 100%);"
 
-# Glassmorphism & Gold Styling
-custom_css = """
+st.markdown(f"""
 <style>
-    /* Global Font adjustments */
-    html, body, [class*="css"]  {
-        font-family: 'Inter', sans-serif;
-    }
-    
-    /* Glassmorphism containers */
-    .glass-container {
-        background: rgba(10, 15, 30, 0.75);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 215, 0, 0.15); /* Gold subtle border */
-        border-radius: 12px;
-        padding: 25px;
-        box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
-        color: #E0E0E0;
-        margin-bottom: 20px;
-    }
-    
-    /* Gold accent headers */
-    h1, h2, h3 {
-        color: #FFD700 !important;
-        font-weight: 700;
-        text-shadow: 0px 0px 10px rgba(255, 215, 0, 0.3);
-    }
-    
-    /* Custom metric styling */
-    div[data-testid="stMetricValue"] {
-        color: #00FFFF !important; /* Cyan metrics */
-        font-weight: 800;
-        text-shadow: 0px 0px 8px rgba(0, 255, 255, 0.4);
-    }
-    
-    /* Hide default header */
-    header {visibility: hidden;}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap');
+
+/* Root */
+html, body, [class*="css"] {{ font-family: 'Inter', sans-serif !important; }}
+.stApp {{ {bg_css} }}
+
+/* Remove Streamlit chrome */
+#MainMenu, footer, header {{ visibility: hidden; }}
+
+/* Sidebar */
+[data-testid="stSidebar"] {{
+    background: rgba(2, 8, 24, 0.92) !important;
+    border-right: 1px solid rgba(255, 215, 0, 0.2) !important;
+    backdrop-filter: blur(20px);
+}}
+[data-testid="stSidebar"] * {{ color: #CBD5E1 !important; }}
+
+/* Cards */
+.card {{
+    background: rgba(5, 14, 45, 0.82);
+    border: 1px solid rgba(255, 215, 0, 0.18);
+    border-radius: 14px;
+    padding: 22px 26px;
+    backdrop-filter: blur(16px);
+    margin-bottom: 20px;
+}}
+.card-gold {{
+    border-color: rgba(255, 215, 0, 0.5);
+    box-shadow: 0 0 24px rgba(255, 215, 0, 0.08);
+}}
+.card-cyan {{
+    border-color: rgba(0, 200, 255, 0.35);
+    box-shadow: 0 0 24px rgba(0, 200, 255, 0.06);
+}}
+
+/* KPI */
+.kpi-block {{
+    background: rgba(5, 14, 45, 0.82);
+    border: 1px solid rgba(255, 215, 0, 0.22);
+    border-radius: 12px;
+    padding: 20px 18px;
+    text-align: center;
+    backdrop-filter: blur(16px);
+}}
+.kpi-label {{ font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em;
+              text-transform: uppercase; color: #94A3B8; margin-bottom: 8px; }}
+.kpi-value {{ font-size: 2rem; font-weight: 900; color: #FFD700;
+              text-shadow: 0 0 20px rgba(255,215,0,0.45); line-height: 1; }}
+.kpi-sub   {{ font-size: 0.75rem; color: #64748B; margin-top: 6px; }}
+
+/* Hero */
+.hero {{
+    background: rgba(5, 14, 45, 0.72);
+    border: 1px solid rgba(255, 215, 0, 0.25);
+    border-radius: 18px;
+    padding: 36px 40px;
+    backdrop-filter: blur(20px);
+    margin-bottom: 28px;
+}}
+.hero h1 {{
+    font-size: 2.6rem; font-weight: 900; margin: 0 0 8px 0;
+    background: linear-gradient(90deg, #FFD700 0%, #FFF8DC 60%, #00C8FF 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}}
+.hero p {{ color: #94A3B8; font-size: 1.05rem; margin: 0; }}
+
+/* Tabs */
+.stTabs [data-baseweb="tab-list"] {{
+    background: rgba(5, 14, 45, 0.7) !important;
+    border-radius: 10px;
+    border: 1px solid rgba(255,215,0,0.15);
+    gap: 4px; padding: 6px;
+}}
+.stTabs [data-baseweb="tab"] {{
+    color: #94A3B8 !important;
+    border-radius: 8px; font-weight: 600; font-size: 0.88rem;
+    background: transparent !important;
+}}
+.stTabs [aria-selected="true"] {{
+    background: rgba(255,215,0,0.12) !important;
+    color: #FFD700 !important;
+    border-bottom: 2px solid #FFD700 !important;
+}}
+
+/* Metric overrides */
+[data-testid="metric-container"] {{
+    background: rgba(5, 14, 45, 0.7);
+    border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 12px; padding: 14px 18px;
+}}
+[data-testid="stMetricValue"] {{ color: #FFD700 !important; font-weight: 800 !important; font-size: 1.6rem !important; }}
+[data-testid="stMetricLabel"] {{ color: #94A3B8 !important; font-size: 0.78rem !important; font-weight: 600 !important; }}
+[data-testid="stMetricDelta"] {{ font-size: 0.85rem !important; }}
+
+/* Strategy badges */
+.strategy-badge {{
+    display: inline-block;
+    background: linear-gradient(90deg, rgba(255,215,0,0.18), rgba(0,200,255,0.12));
+    border: 1px solid rgba(255,215,0,0.3);
+    border-radius: 20px; padding: 4px 14px;
+    font-size: 0.72rem; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: #FFD700; margin-bottom: 14px;
+}}
+.rule-card {{
+    background: rgba(5,14,45,0.85);
+    border-left: 4px solid #FFD700;
+    border-radius: 0 12px 12px 0;
+    padding: 22px 24px; margin-bottom: 18px;
+    backdrop-filter: blur(16px);
+}}
+.rule-card.cyan {{ border-left-color: #00C8FF; }}
+h2, h3 {{ color: #FFD700 !important; }}
 </style>
-"""
-st.markdown(custom_css, unsafe_allow_html=True)
+""", unsafe_allow_html=True)
 
-# --- Data Loading ---
+# ── DATA ─────────────────────────────────────────────────────────────────────
+BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+
 @st.cache_data
-def load_data():
-    clusters_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'data', 'processed', 'trader_clusters.csv'))
-    if os.path.exists(clusters_path):
-        return pd.read_csv(clusters_path)
-    return pd.DataFrame()
+def load():
+    feat   = pd.read_csv(os.path.join(BASE, 'data', 'processed', 'trader_daily_features.csv'))
+    clust  = pd.read_csv(os.path.join(BASE, 'data', 'processed', 'trader_clusters.csv'))
+    return feat, clust
 
-df = load_data()
+CHARTS = os.path.join(BASE, 'outputs', 'charts')
+features_df, clusters_df = load()
 
-# --- Header ---
-st.markdown('<div class="glass-container"><h1>Primetrade.ai | Behavioral Alpha Terminal</h1><p style="font-size: 1.1em; color: #B0C4DE;">Advanced Machine Learning Integration: Mapping Market Sentiment to Execute Quantitative Strategies.</p></div>', unsafe_allow_html=True)
+ARCHETYPE_MAP = {
+    0: "🐳 High-Vol Active Whale",
+    1: "⚡ High-Freq Retail",
+    2: "🎯 Swing Whale",
+    3: "🐢 Casual Retail"
+}
+SENTIMENT_COLORS = {"Fear": "#FF4C4C", "Greed": "#22C55E",
+                    "Extreme Fear": "#FF1111", "Extreme Greed": "#16A34A",
+                    "Neutral": "#94A3B8"}
 
-# --- Tab Layout ---
+def broad(x):
+    x = str(x).lower()
+    if 'fear' in x: return 'Fear'
+    if 'greed' in x: return 'Greed'
+    return 'Neutral'
+
+features_df['sentiment'] = features_df['fg_classification'].apply(broad)
+
+# ── SIDEBAR ───────────────────────────────────────────────────────────────────
+with st.sidebar:
+    st.markdown("""
+    <div style="text-align:center; padding: 20px 0 30px 0;">
+        <div style="font-size:2.5rem;">₿</div>
+        <div style="font-size:1.1rem; font-weight:900; color:#FFD700; letter-spacing:0.08em;">PRIMETRADE.AI</div>
+        <div style="font-size:0.7rem; color:#475569; letter-spacing:0.15em; text-transform:uppercase;">Alpha Terminal</div>
+    </div>""", unsafe_allow_html=True)
+
+    st.markdown("---")
+    st.markdown('<p style="font-size:0.72rem; color:#475569; letter-spacing:0.1em; text-transform:uppercase;">Filter by Sentiment</p>', unsafe_allow_html=True)
+    selected_sentiments = st.multiselect("", ["Fear", "Greed", "Neutral"], default=["Fear", "Greed"], label_visibility="collapsed")
+
+    st.markdown("---")
+    st.markdown('<p style="font-size:0.72rem; color:#475569; letter-spacing:0.1em; text-transform:uppercase;">Dataset Summary</p>', unsafe_allow_html=True)
+    st.markdown(f"""
+    <div style="font-size:0.85rem; line-height:2.2;">
+        <span style="color:#64748B;">Unique Accounts</span><br>
+        <span style="color:#FFD700; font-weight:700;">{features_df['Account'].nunique()}</span><br>
+        <span style="color:#64748B;">Date Range</span><br>
+        <span style="color:#FFD700; font-weight:700; font-size:0.78rem;">{features_df['date'].min()[:10]} → {features_df['date'].max()[:10]}</span><br>
+        <span style="color:#64748B;">Total Trade Days</span><br>
+        <span style="color:#FFD700; font-weight:700;">{len(features_df):,}</span>
+    </div>""", unsafe_allow_html=True)
+
+    st.markdown("---")
+    st.markdown('<p style="font-size:0.7rem; color:#334155; text-align:center;">Primetrade.ai DS Assignment · 2024</p>', unsafe_allow_html=True)
+
+# ── HERO ──────────────────────────────────────────────────────────────────────
+st.markdown("""
+<div class="hero">
+    <h1>₿ Bitcoin Sentiment Alpha Terminal</h1>
+    <p>End-to-end behavioral analysis pipeline: PCA clustering, XGBoost prediction & actionable strategy extraction across Hyperliquid trader ledgers.</p>
+</div>""", unsafe_allow_html=True)
+
+# ── KPIs ──────────────────────────────────────────────────────────────────────
+filt = features_df[features_df['sentiment'].isin(selected_sentiments)] if selected_sentiments else features_df
+total_pnl  = filt['daily_pnl'].sum()
+avg_wr     = filt['win_rate'].mean()
+avg_trades = filt['num_trades'].mean()
+
+c1, c2, c3, c4, c5 = st.columns(5)
+c1.metric("Unique Traders",   f"{filt['Account'].nunique()}")
+c2.metric("Total Trade Days", f"{len(filt):,}")
+c3.metric("Aggregated PnL",   f"${total_pnl:,.0f}")
+c4.metric("Avg Win Rate",     f"{avg_wr:.1%}")
+c5.metric("Avg Daily Trades", f"{avg_trades:.0f}")
+
+st.markdown("<br>", unsafe_allow_html=True)
+
+# ── TABS ──────────────────────────────────────────────────────────────────────
 tab1, tab2, tab3, tab4 = st.tabs([
-    "📊 Executive Overview", 
-    "📈 Advanced Analytics", 
-    "🌐 3D Archetype Explorer", 
-    "🧠 Actionable Strategies"
+    "📊  Performance & Behavior",
+    "🌐  3D Cluster Explorer",
+    "🤖  Predictive Model",
+    "🧠  Strategy Playbook"
 ])
 
-# --- Tab 1: Overview ---
+# ─── TAB 1 ──────────────────────────────────────────────────────────────────
 with tab1:
-    st.markdown('<div class="glass-container"><h3>System Metrics</h3></div>', unsafe_allow_html=True)
-    if not df.empty:
-        col1, col2, col3, col4 = st.columns(4)
-        col1.metric("Total Unique Accounts", f"{len(df):,}")
-        col2.metric("Total Trades Processed", f"{df['num_trades'].sum():,.0f}")
-        col3.metric("Aggregated PnL", f"${df['daily_pnl'].sum():,.0f}")
-        col4.metric("Archetypes Mapped", "4 Clusters")
-    
-    st.markdown("""
-    <div class="glass-container">
-    <h3>Project Pipeline</h3>
-    <ul>
-        <li><b>Data Engine:</b> Millisecond UTC resolution mapping Fear/Greed constraints to ledger lines.</li>
-        <li><b>Feature Engineering:</b> Compiled Win Rate, Directional Bias, Trade Frequency, and Volume per user.</li>
-        <li><b>Unsupervised Learning:</b> Executed standard scaling and PCA dimensionality reduction feeding a validated K=4 K-Means model.</li>
-        <li><b>Predictive Engine:</b> Trained an XGBoost classifier with strict chronological holds to forecast 24-hr PnL states.</li>
-    </ul>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown('<div class="card card-gold"><h3>📊 PnL Distribution by Sentiment</h3></div>', unsafe_allow_html=True)
 
-# --- Tab 2: Analytics ---
-with tab2:
-    st.markdown('<div class="glass-container"><h3>Static Visualizations</h3><p>Insights rendered from XGBoost Feature Importance and Seaborn behavioral mappings.</p></div>', unsafe_allow_html=True)
-    
-    charts_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'outputs', 'charts'))
-    
+    # Build Plotly charts directly from data
+    plot_df = filt[filt['sentiment'].isin(['Fear', 'Greed'])].copy()
+    plot_df['daily_pnl_k'] = plot_df['daily_pnl'] / 1000
+
     col1, col2 = st.columns(2)
+
     with col1:
-        path = os.path.join(charts_dir, 'behavioral_shifts.png')
-        if os.path.exists(path):
-            st.image(path, use_container_width=True)
-            
-        path = os.path.join(charts_dir, 'xgboost_feature_importance.png')
-        if os.path.exists(path):
-            st.image(path, use_container_width=True)
-            
+        fig = go.Figure()
+        for sent in ['Fear', 'Greed']:
+            d = plot_df[plot_df['sentiment'] == sent]['daily_pnl_k']
+            fig.add_trace(go.Box(
+                y=d, name=sent, marker_color=SENTIMENT_COLORS[sent],
+                line_width=2, boxmean=True
+            ))
+        fig.update_layout(
+            template='plotly_dark', height=380,
+            title=dict(text="Daily PnL Distribution (USD, thousands)", font=dict(color="#FFD700", size=15)),
+            paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+            yaxis=dict(tickformat='$,.0f', title="PnL ($K)"),
+            showlegend=True, margin=dict(l=0, r=0, t=40, b=0)
+        )
+        st.plotly_chart(fig, use_container_width=True)
+
     with col2:
-        path = os.path.join(charts_dir, 'performance_by_sentiment.png')
-        if os.path.exists(path):
-            st.image(path, use_container_width=True)
-            
-        path = os.path.join(charts_dir, 'trader_segments.png')
-        if os.path.exists(path):
-            st.image(path, use_container_width=True)
+        fig2 = go.Figure()
+        for sent in ['Fear', 'Greed']:
+            d = plot_df[plot_df['sentiment'] == sent]['win_rate']
+            fig2.add_trace(go.Violin(
+                y=d, name=sent, fillcolor=SENTIMENT_COLORS[sent],
+                line_color=SENTIMENT_COLORS[sent], opacity=0.6, box_visible=True, meanline_visible=True
+            ))
+        fig2.update_layout(
+            template='plotly_dark', height=380,
+            title=dict(text="Win Rate Density: Fear vs Greed", font=dict(color="#FFD700", size=15)),
+            paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+            yaxis=dict(tickformat='.0%', title="Win Rate"),
+            showlegend=True, margin=dict(l=0, r=0, t=40, b=0)
+        )
+        st.plotly_chart(fig2, use_container_width=True)
 
-# --- Tab 3: 3D Explorer ---
-with tab3:
-    st.markdown('<div class="glass-container"><h3>Interactive Cluster Mapping (PCA + K-Means)</h3><p>Drag to rotate. Scroll to zoom. Hover over specific nodes to audit explicit trader ledgers.</p></div>', unsafe_allow_html=True)
-    
-    html_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'outputs', 'charts', '3D_Cluster_Map.html'))
+    # Behavioral bar chart
+    st.markdown('<div class="card card-cyan"><h3>⚡ Behavioral Shifts by Sentiment</h3></div>', unsafe_allow_html=True)
+    col3, col4, col5 = st.columns(3)
+
+    metrics_map = [
+        ("num_trades",   "Avg Daily Trade Count",  col3, "Count"),
+        ("avg_size_usd", "Avg Position Size (USD)", col4, "$"),
+        ("ls_ratio",     "Long/Short Bias Ratio",   col5, "x"),
+    ]
+    for metric, title, col, fmt in metrics_map:
+        agg = plot_df.groupby('sentiment')[metric].mean().reset_index()
+        fig_b = go.Figure(go.Bar(
+            x=agg['sentiment'], y=agg[metric],
+            marker_color=[SENTIMENT_COLORS[s] for s in agg['sentiment']],
+            text=[f"{fmt}{v:,.1f}" if fmt == "$" else f"{v:.2f}{fmt}" for v in agg[metric]],
+            textposition='outside', textfont=dict(color='white', size=13)
+        ))
+        fig_b.update_layout(
+            template='plotly_dark', height=320,
+            title=dict(text=title, font=dict(color="#FFD700", size=13)),
+            paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+            margin=dict(l=0, r=0, t=36, b=0), showlegend=False
+        )
+        col.plotly_chart(fig_b, use_container_width=True)
+
+# ─── TAB 2 ───────────────────────────────────────────────────────────────────
+with tab2:
+    st.markdown('<div class="card card-gold"><h3>🌐 Interactive 3D Behavioral Archetypes (PCA + K-Means, K=4)</h3><p style="color:#94A3B8; margin:0;">Drag to rotate · Scroll to zoom · Hover for account details</p></div>', unsafe_allow_html=True)
+
+    html_path = os.path.join(CHARTS, '3D_Cluster_Map.html')
     if os.path.exists(html_path):
-        with open(html_path, 'r', encoding='utf-8') as f:
-            source_code = f.read()
-        components.html(source_code, height=800, scrolling=True)
+        components.html(open(html_path, 'r', encoding='utf-8').read(), height=640, scrolling=False)
     else:
-        st.warning("3D Model not found. Ensure Notebook 04 executed.")
+        st.warning("Run Notebook 04 to generate the 3D cluster map.")
 
-# --- Tab 4: Strategies ---
+    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown('<div class="card"><h3>📋 Cluster Profiles</h3></div>', unsafe_allow_html=True)
+    if 'Cluster_ID' in clusters_df.columns:
+        profile = clusters_df.groupby('Cluster_ID').agg(
+            Traders=('Account', 'count'),
+            Total_Trades=('num_trades', 'sum'),
+            Avg_Size_USD=('avg_size_usd', 'mean'),
+            Total_PnL=('daily_pnl', 'sum')
+        ).reset_index()
+        profile['Archetype'] = profile['Cluster_ID'].map(ARCHETYPE_MAP)
+        profile['Avg_Size_USD'] = profile['Avg_Size_USD'].map('${:,.0f}'.format)
+        profile['Total_PnL'] = profile['Total_PnL'].map('${:,.0f}'.format)
+        profile['Total_Trades'] = profile['Total_Trades'].map('{:,}'.format)
+        st.dataframe(profile[['Archetype','Traders','Total_Trades','Avg_Size_USD','Total_PnL']], use_container_width=True, hide_index=True)
+
+# ─── TAB 3 ───────────────────────────────────────────────────────────────────
+with tab3:
+    st.markdown('<div class="card card-gold"><h3>🤖 XGBoost Next-Day Profitability Model</h3><p style="color:#94A3B8; margin:0;">3-bucket classification: Loss · Small Win · High Profit</p></div>', unsafe_allow_html=True)
+
+    fi_path = os.path.join(CHARTS, 'xgboost_feature_importance.png')
+    col1, col2 = st.columns([1.2, 1])
+
+    with col1:
+        if os.path.exists(fi_path):
+            st.image(fi_path, use_container_width=True)
+
+    with col2:
+        st.markdown("""
+        <div class="card" style="height:100%;">
+            <div class="kpi-label">Model Architecture</div>
+            <table style="width:100%; font-size:0.85rem; color:#CBD5E1; line-height:2.2;">
+                <tr><td style="color:#64748B;">Algorithm</td><td style="color:#FFD700; font-weight:700;">XGBoost Classifier</td></tr>
+                <tr><td style="color:#64748B;">Target</td><td>3-Bucket PnL (Loss / Win / High)</td></tr>
+                <tr><td style="color:#64748B;">Estimators</td><td>100 Trees</td></tr>
+                <tr><td style="color:#64748B;">Max Depth</td><td>4 (anti-overfit)</td></tr>
+                <tr><td style="color:#64748B;">Learning Rate</td><td>0.05 (conservative)</td></tr>
+                <tr><td style="color:#64748B;">Subsample</td><td>80%</td></tr>
+                <tr><td style="color:#64748B;">Split Method</td><td>Chronological (no leakage)</td></tr>
+                <tr><td style="color:#64748B;">Key Feature</td><td style="color:#00C8FF;">Cluster_ID (from Bonus 1)</td></tr>
+            </table>
+        </div>""", unsafe_allow_html=True)
+
+    st.markdown('<div class="card card-cyan" style="margin-top:20px;"><h3>🔑 Key Insight: What Drives Tomorrow\'s PnL?</h3><p style="color:#94A3B8;">The XGBoost Feature Importance reveals that <b style="color:#FFD700;">Cluster_ID</b> (who the trader is) and <b style="color:#FFD700;">win_rate</b> (historical edge) outweigh the raw Fear/Greed index score. <b>Archetype is more predictive than macro sentiment.</b></p></div>', unsafe_allow_html=True)
+
+# ─── TAB 4 ───────────────────────────────────────────────────────────────────
 with tab4:
+    st.markdown('<div class="card card-gold"><h3>🧠 Actionable Strategy Playbook</h3><p style="color:#94A3B8; margin:0;">Two data-driven rules extracted from XGBoost features and K-Means behavioral archetypes.</p></div>', unsafe_allow_html=True)
+
     st.markdown("""
-    <div class="glass-container">
-    <h3>Actionable Rules of Thumb (Extracted via XGBoost & K-Means)</h3>
-    <br>
-    
-    <h4 style="color: #00FFFF;">Strategy 1: Dynamic De-leveraging for 'Active Whales' During Extreme Fear</h4>
-    <p><b>Finding:</b> 'High-Vol Active (Whales)' deploy massive capital sizes frequently, but variance in PnL and degradation in average win-rate severely spikes during Fear states, leading to highly asymmetric drawdown risk.</p>
-    <p><b>Rule of Thumb:</b> Implement an automated risk-management throttle for any account mathematically classified into the 'Active Whale' cluster. When the BTC Fear/Greed Index drops into the "Fear" bracket, the algorithm should <b>reduce maximum allowable position sizing (leverage proxy) by 35%</b> and artificially restrict maximum daily transaction frequencies. This explicitly prevents "tilt" overtrading and preserves capital when structural edge deteriorates.</p>
-    
-    <hr style="border-color: rgba(255, 215, 0, 0.2);">
-    
-    <h4 style="color: #00FFFF;">Strategy 2: Contrarian Liquidity Provisioning via 'High-Freq Retail' Fade</h4>
-    <p><b>Finding:</b> The 'Low-Vol Active (High-Freq Retail)' segment radically increases their raw transaction cadence during Greed states but simultaneously exhibits the weakest predictive edge in achieving 'High Profit' outcomes next-day according to the XGBoost decision breakdown.</p>
-    <p><b>Rule of Thumb:</b> This establishes a highly profitable counter-party archetype. During "Greed" index days, sophisticated algorithmic trading pods should deploy <b>market-making (liquidity provisioning) strategies specifically targeted at absorbing the flow of 'Low-Vol Active' retail accounts</b>. By acting as the contrarian counter-party to their hyper-frequent, low-edge orders during irrational exuberance, institutional platforms can effectively farm the spread with mathematically reduced structural risk.</p>
+    <div class="rule-card">
+        <span class="strategy-badge">⚠ Strategy 1 · Risk Management</span>
+        <h3 style="margin:4px 0 12px 0;">Dynamic De-leveraging for Whales During Extreme Fear</h3>
+        <p style="color:#CBD5E1; line-height:1.8; font-size:0.95rem;">
+            <b style="color:#FFD700;">Finding:</b> High-Vol Active Whales deploy massive capital frequently,
+            but PnL variance and win-rate degradation spike asymmetrically during Fear regimes.<br><br>
+            <b style="color:#FFD700;">Rule:</b> When the Fear/Greed Index enters Fear territory, automatically
+            <b style="color:#FF4C4C;">reduce maximum position size by 35%</b> and cap daily transaction frequency
+            for accounts classified as Active Whales (Cluster 0). Prevents tilt-overtrading during deteriorating market structure.
+        </p>
+        <div style="display:flex; gap:12px; margin-top:16px;">
+            <div style="background:rgba(255,215,0,0.08); border:1px solid rgba(255,215,0,0.2); border-radius:8px; padding:10px 16px; text-align:center;">
+                <div style="color:#64748B; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em;">Target Cluster</div>
+                <div style="color:#FFD700; font-weight:800; font-size:1.1rem;">🐳 Active Whales</div>
+            </div>
+            <div style="background:rgba(255,215,0,0.08); border:1px solid rgba(255,215,0,0.2); border-radius:8px; padding:10px 16px; text-align:center;">
+                <div style="color:#64748B; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em;">Trigger</div>
+                <div style="color:#FF4C4C; font-weight:800; font-size:1.1rem;">Extreme Fear</div>
+            </div>
+            <div style="background:rgba(255,215,0,0.08); border:1px solid rgba(255,215,0,0.2); border-radius:8px; padding:10px 16px; text-align:center;">
+                <div style="color:#64748B; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em;">Action</div>
+                <div style="color:#22C55E; font-weight:800; font-size:1.1rem;">−35% Size</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="rule-card cyan">
+        <span class="strategy-badge" style="color:#00C8FF; border-color:rgba(0,200,255,0.35); background:linear-gradient(90deg, rgba(0,200,255,0.12), rgba(255,215,0,0.06));">🎯 Strategy 2 · Alpha Extraction</span>
+        <h3 style="margin:4px 0 12px 0; color:#00C8FF !important;">Contrarian Liquidity Provisioning vs. High-Freq Retail During Greed</h3>
+        <p style="color:#CBD5E1; line-height:1.8; font-size:0.95rem;">
+            <b style="color:#00C8FF;">Finding:</b> Low-Vol Active (High-Freq Retail) traders radically increase
+            transaction cadence during Greed days, yet show the weakest next-day high-profit probability per XGBoost.<br><br>
+            <b style="color:#00C8FF;">Rule:</b> During Greed-index days, deploy
+            <b style="color:#22C55E;">market-making / liquidity-provisioning strategies</b> specifically to absorb
+            High-Freq Retail flow. Acting as contrarian counter-party to their low-edge, high-frequency orders during
+            irrational exuberance farms spread with structurally reduced risk.
+        </p>
+        <div style="display:flex; gap:12px; margin-top:16px;">
+            <div style="background:rgba(0,200,255,0.06); border:1px solid rgba(0,200,255,0.2); border-radius:8px; padding:10px 16px; text-align:center;">
+                <div style="color:#64748B; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em;">Target Cluster</div>
+                <div style="color:#00C8FF; font-weight:800; font-size:1.1rem;">⚡ High-Freq Retail</div>
+            </div>
+            <div style="background:rgba(0,200,255,0.06); border:1px solid rgba(0,200,255,0.2); border-radius:8px; padding:10px 16px; text-align:center;">
+                <div style="color:#64748B; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em;">Trigger</div>
+                <div style="color:#22C55E; font-weight:800; font-size:1.1rem;">Greed State</div>
+            </div>
+            <div style="background:rgba(0,200,255,0.06); border:1px solid rgba(0,200,255,0.2); border-radius:8px; padding:10px 16px; text-align:center;">
+                <div style="color:#64748B; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em;">Action</div>
+                <div style="color:#22C55E; font-weight:800; font-size:1.1rem;">Market Make</div>
+            </div>
+        </div>
     </div>
     """, unsafe_allow_html=True)
