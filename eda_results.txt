@@ -1,0 +1,60 @@
+FG Rows: 2644, Cols: 4
+FG Missing:
+timestamp         0
+value             0
+classification    0
+date              0
+FG Duplicates: 0
+FG Columns: ['timestamp', 'value', 'classification', 'date']
+FG Types:
+timestamp          int64
+value              int64
+classification    object
+date              object
+FG Head:
+    timestamp  value classification        date
+0  1517463000     30           Fear  2018-02-01
+1  1517549400     15   Extreme Fear  2018-02-02
+
+HD Rows: 211224, Cols: 16
+HD Missing:
+Account             0
+Coin                0
+Execution Price     0
+Size Tokens         0
+Size USD            0
+Side                0
+Timestamp IST       0
+Start Position      0
+Direction           0
+Closed PnL          0
+Transaction Hash    0
+Order ID            0
+Crossed             0
+Fee                 0
+Trade ID            0
+Timestamp           0
+HD Duplicates: 0
+HD Columns: ['Account', 'Coin', 'Execution Price', 'Size Tokens', 'Size USD', 'Side', 'Timestamp IST', 'Start Position', 'Direction', 'Closed PnL', 'Transaction Hash', 'Order ID', 'Crossed', 'Fee', 'Trade ID', 'Timestamp']
+HD Types:
+Account              object
+Coin                 object
+Execution Price     float64
+Size Tokens         float64
+Size USD            float64
+Side                 object
+Timestamp IST        object
+Start Position      float64
+Direction            object
+Closed PnL          float64
+Transaction Hash     object
+Order ID              int64
+Crossed                bool
+Fee                 float64
+Trade ID            float64
+Timestamp           float64
+HD Head:
+                                      Account  Coin  Execution Price  Size Tokens  Size USD Side     Timestamp IST  Start Position Direction  Closed PnL                                                    Transaction Hash     Order ID  Crossed       Fee      Trade ID     Timestamp
+0  0xae5eacaf9c6b9111fd53034a602c192a04e082ed  @107           7.9769       986.87   7872.16  BUY  02-12-2024 22:50        0.000000       Buy         0.0  0xec09451986a1874e3a980418412fcd0201f500c95bac0f37caef8a734502ec49  52017706630     True  0.345404  8.950000e+14  1.730000e+12
+1  0xae5eacaf9c6b9111fd53034a602c192a04e082ed  @107           7.9800        16.00    127.68  BUY  02-12-2024 22:50      986.524596       Buy         0.0  0xec09451986a1874e3a980418412fcd0201f500c95bac0f37caef8a734502ec49  52017706630     True  0.005600  4.430000e+14  1.730000e+12
+
