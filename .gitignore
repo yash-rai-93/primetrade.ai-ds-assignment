@@ -18,11 +18,9 @@ venv.bak/
 # Data
 data/raw/*
 !data/raw/.gitkeep
-data/processed/*
-!data/processed/.gitkeep
 
 # Outputs
-outputs/charts/*
-!outputs/charts/.gitkeep
+outputs/tables/*
+!outputs/tables/.gitkeep
 outputs/tables/*
 !outputs/tables/.gitkeep

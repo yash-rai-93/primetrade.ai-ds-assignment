@@ -6,7 +6,8 @@ import streamlit.components.v1 as components
 
 st.set_page_config(page_title="Primetrade.ai | Algo Terminal", page_icon="⬡", layout="wide", initial_sidebar_state="expanded")
 
-BG = r"C:\Users\raiy2\.gemini\antigravity\brain\2ce4f38d-d3f8-4630-9a49-afa8e1c7c5f4\matrix_background_1776832818052.png"
+# Resolve absolute path relative to the current script so it works on Streamlit Cloud
+BG = os.path.join(os.path.dirname(__file__), 'assets', 'matrix_background.png')
 try:
     b64 = base64.b64encode(open(BG, "rb").read()).decode()
     bg_css = f'background-image:url("data:image/png;base64,{b64}");background-size:cover;background-attachment:fixed;'
