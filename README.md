@@ -217,7 +217,5 @@ See [`WRITEUP.md`](./WRITEUP.md) for the full analytical write-up. The two prima
 
 ---
 
-## 🤝 Contact
 
-Built for the **Primetrade.ai Data Science Assessment**.
 
